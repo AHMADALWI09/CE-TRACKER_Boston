@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BSC Asset Rental Management</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+      --panel-bg: rgba(255, 255, 255, 0.85);
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --border-color: rgba(255, 255, 255, 0.4);
+      --input-bg: #f8fafc;
+      --table-hover: #f1f5f9;
+    }
+    [data-bs-theme="dark"] {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      --panel-bg: rgba(30, 41, 59, 0.85);
+      --text-color: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --input-bg: #1e293b;
+      --table-hover: #334155;
+    }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-gradient); min-height: 100vh; color: var(--text-color); margin: 0; transition: 0.3s; }
+    .glass-panel { background: var(--panel-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+    
+    /* LOGIN */
+    .login-wrapper { height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .blob { position: absolute; border-radius: 50%; filter: blur(80px); z-index: 0; opacity: 0.6; }
+    .blob-1 { width: 400px; height: 400px; background: #4f46e5; top: -100px; left: -100px; }
+    .blob-2 { width: 300px; height: 300px; background: #10b981; bottom: -50px; right: -50px; }
+    .login-card { width: 100%; max-width: 420px; padding: 40px; z-index: 1; animation: slideUp 0.6s ease-out; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .form-control-modern { background: var(--input-bg); border: 2px solid var(--border-color); border-radius: 12px; padding: 12px; font-weight: 500; color: var(--text-color); }
+    .form-control-modern:focus { border-color: #4f46e5; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); background: var(--input-bg); color: var(--text-color); }
+    .btn-primary-modern { background: #4f46e5; border: none; border-radius: 12px; padding: 14px; font-weight: 700; color: white; transition: 0.3s; }
+    .btn-primary-modern:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(79, 70, 229, 0.3); }
+    
+    /* DASHBOARD */
+    .dashboard-wrapper { display: none; padding: 30px 20px; max-width: 1400px; margin: 0 auto; position: relative; z-index: 1; }
+    .nav-tabs-modern { border-bottom: none; margin-bottom: 20px; }
+    .nav-tabs-modern .nav-link { border: none; color: var(--text-muted); font-weight: 700; padding: 12px 20px; border-radius: 12px; margin-right: 10px; transition: 0.3s; }
+    .nav-tabs-modern .nav-link:hover { background: rgba(79, 70, 229, 0.1); color: #4f46e5; }
+    .nav-tabs-modern .nav-link.active { background: #4f46e5; color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+
+    .stat-card { padding: 24px; border-radius: 20px; color: white; position: relative; overflow: hidden; cursor: pointer; transition: all 0.2s; border: 3px solid transparent; }
+    .stat-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+    .stat-card.active-filter { border-color: var(--text-color); box-shadow: 0 0 15px rgba(0,0,0,0.2); transform: translateY(-5px); }
+    .stat-icon { position: absolute; right: -10px; bottom: -10px; font-size: 80px; opacity: 0.2; transform: rotate(-15deg); }
+    
+    .table th { font-weight: 700; color: var(--text-muted); font-size: 12px; text-transform: uppercase; border-bottom-color: var(--border-color); }
+    .table td { vertical-align: middle; color: var(--text-color); border-bottom-color: var(--border-color); }
+    .table-hover tbody tr:hover { background-color: var(--table-hover); color: var(--text-color); }
+    
+    .search-box { position: relative; width: 100%; }
+    .search-box i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+    .search-input { padding-left: 45px; border-radius: 50px; border: 2px solid var(--border-color); height: 45px; background: var(--input-bg); color: var(--text-color); }
+    .search-input:focus { background: var(--input-bg); color: var(--text-color); border-color: #4f46e5; }
+    
+    .badge-modern { padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 12px; }
+    .badge-danger { background: rgba(220, 38, 38, 0.15); color: #dc2626; }
+    .badge-warning { background: rgba(217, 119, 6, 0.15); color: #d97706; }
+    .badge-success { background: rgba(5, 150, 105, 0.15); color: #059669; }
+
+    .theme-toggle { font-size: 1.2rem; cursor: pointer; transition: 0.3s; }
+    .theme-toggle:hover { transform: scale(1.1); }
+
+    .item-list-container { border-left: 3px solid #4f46e5; padding-left: 10px; margin-left: 5px; }
+  </style>
+</head>
+<body>
+
+  <div class="login-wrapper" id="loginSection">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="glass-panel login-card">
+      <div class="text-center mb-4">
+        <i class="fa-solid fa-cubes-stacked fa-4x mb-3" style="color: #4f46e5;"></i>
+        <h3 class="fw-bold">BSC Asset Rental</h3>
+        <p class="text-muted">Silakan masuk ke sistem manajemen</p>
+      </div>
+      <div class="mb-3"><label class="form-label text-muted small fw-bold">Username</label><input type="text" class="form-control form-control-modern" id="username" placeholder="Masukkan username"></div>
+      <div class="mb-4"><label class="form-label text-muted small fw-bold">Password</label><input type="password" class="form-control form-control-modern" id="password" placeholder="••••••••"></div>
+      <button class="btn btn-primary-modern w-100" onclick="prosesLogin()">Masuk Sistem <i class="fa-solid fa-arrow-right-to-bracket ms-2"></i></button>
+    </div>
+  </div>
+
+  <div class="dashboard-wrapper" id="dashboardSection">
+    <ul class="nav nav-tabs nav-tabs-modern align-items-center">
+      <li class="nav-item"><a class="nav-link active" href="#" onclick="switchTab('transaksi', this)"><i class="fa-solid fa-handshake me-1"></i> Data Penyewaan</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('history', this)"><i class="fa-solid fa-clock-rotate-left me-1"></i> Riwayat Kembali</a></li>
+      <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('master', this)"><i class="fa-solid fa-boxes-stacked me-1"></i> Master Barang</a></li>
+      <li class="nav-item ms-auto d-flex align-items-center gap-3">
+        <div class="theme-toggle" onclick="toggleTheme()" title="Ubah Tema"><i class="fa-solid fa-moon" id="themeIcon"></i></div>
+        <button class="btn btn-light fw-bold text-danger rounded-pill px-3" onclick="prosesLogout()"><i class="fa-solid fa-power-off me-1"></i> Logout</button>
+      </li>
+    </ul>
+
+    <div id="tabTransaksi">
+      <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+          <div class="glass-panel p-4 h-100">
+            <h5 class="fw-bold mb-3" style="color: var(--text-color);"><i class="fa-solid fa-chart-pie me-2"></i>Statistik Penyewaan</h5>
+            <div style="position: relative; height: 250px; width: 100%;"><canvas id="rentalChart"></canvas></div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="row g-4 h-100">
+            <div class="col-md-12">
+              <div class="stat-card h-100" id="cardTotal" style="background: linear-gradient(135deg, #3b82f6, #2563eb);" onclick="filterByStatus('all')">
+                <h5 class="fw-bold mb-1">Total Transaksi</h5><h2 class="fw-bold mb-0" id="statTotal" style="font-size: 3rem;">0</h2><i class="fa-solid fa-file-invoice stat-icon"></i>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="stat-card h-100" id="cardOverdue" style="background: linear-gradient(135deg, #f59e0b, #d97706);" onclick="filterByStatus('overdue')">
+                <h5 class="fw-bold mb-1">Overdue</h5><h2 class="fw-bold mb-0" id="statOverdue" style="font-size: 2.5rem;">0</h2><i class="fa-solid fa-triangle-exclamation stat-icon"></i>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="stat-card h-100" id="cardAman" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="filterByStatus('safe')">
+                <h5 class="fw-bold mb-1">Unit Aman</h5><h2 class="fw-bold mb-0" id="statAman" style="font-size: 2.5rem;">0</h2><i class="fa-solid fa-shield-check stat-icon"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+          <h5 class="fw-bold mb-0" style="color: var(--text-color);">Daftar Penyewaan</h5>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-success fw-bold" onclick="exportExcel()"><i class="fa-solid fa-file-excel me-1"></i> Excel</button>
+            <button class="btn btn-outline-primary fw-bold" onclick="bukaModalSetting()"><i class="fa-solid fa-gear me-1"></i> Setting</button>
+            <button class="btn btn-warning fw-bold text-dark" onclick="bukaModalManual()"><i class="fa-solid fa-plus-circle me-1"></i> Item Manual <span id="manualBadge" class="badge bg-danger ms-1" style="display:none;">0</span></button>
+            <button class="btn btn-danger fw-bold" onclick="cetakPDF()"><i class="fa-solid fa-file-pdf me-1"></i> Cetak BA</button>
+            <button class="btn btn-primary fw-bold" onclick="bukaModalTambah()"><i class="fa-solid fa-plus me-1"></i> Sewa Baru</button>
+          </div>
+        </div>
+        
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+          <div class="search-box flex-grow-1" style="max-width: 400px;">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" class="search-input" id="searchInput" placeholder="Cari No DN, Nama, atau Barang..." onkeyup="applyFilters()">
+          </div>
+          <div class="input-group" style="width: 250px;">
+            <span class="input-group-text bg-transparent border-2 border-end-0 rounded-start-pill px-3"><i class="fa-regular fa-calendar-days text-muted"></i></span>
+            <input type="date" class="form-control search-input border-start-0 rounded-end-pill" id="dateFilter" onchange="applyFilters()" style="padding-left: 10px;">
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th width="40"><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th>
+                <th>CE Tracker</th>
+                <th>No. DN</th>
+                <th>Informasi Barang</th>
+                <th>Penyewa</th>
+                <th>Tgl Keluar</th>
+                <th>Tgl Masuk</th>
+                <th>Jatuh Tempo</th>
+                <th>Status</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tabHistory" style="display: none;">
+      <div class="glass-panel p-4 mb-4 d-flex justify-content-between align-items-center">
+        <h4 class="mb-0 fw-bold" style="color: var(--text-color);">Riwayat Pengembalian Barang</h4>
+        <button class="btn btn-outline-success fw-bold" onclick="exportHistoryExcel()"><i class="fa-solid fa-file-excel me-1"></i> Export Excel</button>
+      </div>
+      <div class="glass-panel p-4">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>CE Tracker</th><th>No. DN</th><th>Informasi Barang</th><th>Penyewa</th><th>Tgl Keluar</th><th>Jatuh Tempo</th><th>Waktu Dikembalikan</th>
+              </tr>
+            </thead>
+            <tbody id="tableHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tabMaster" style="display: none;">
+      <div class="glass-panel p-4 mb-4 d-flex justify-content-between align-items-center">
+        <h4 class="mb-0 fw-bold" style="color: var(--text-color);">Database Master Barang</h4>
+        <div>
+          <button class="btn btn-outline-info fw-bold me-2" onclick="downloadTemplateExcel()"><i class="fa-solid fa-download me-1"></i> Template</button>
+          <button class="btn btn-outline-success fw-bold me-2" onclick="triggerUploadExcel()"><i class="fa-solid fa-file-import me-1"></i> Import</button>
+          <input type="file" id="excelFileInput" accept=".xlsx, .xls" style="display: none;" onchange="handleExcelUpload(event)">
+          <button class="btn btn-primary fw-bold" onclick="bukaModalTambahBarang()"><i class="fa-solid fa-plus me-1"></i> Tambah Barang</button>
+        </div>
+      </div>
+      <div class="glass-panel p-4">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead><tr><th>UPN</th><th>Description</th><th>Batch</th><th>Conv UOM</th><th>Total Qty</th><th>Qty Tersedia</th><th>Expired</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+            <tbody id="tableBarangBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT FULL -->
+  <div class="modal fade" id="modalEditFull" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);">
+        <div class="modal-header bg-primary text-white" style="border-bottom: none;">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Edit Detail Penyewaan</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editFullRowId">
+          <div class="row g-3">
+            <div class="col-12"><label>Nama Penyewa</label><input type="text" class="form-control form-control-modern" id="editFullPeminjam"></div>
+            <div class="col-12"><label>Email Penyewa</label><input type="email" class="form-control form-control-modern" id="editFullEmail"></div>
+            <div class="col-md-6"><label>Tgl Keluar</label><input type="date" class="form-control form-control-modern" id="editFullTglKeluar"></div>
+            <div class="col-md-6"><label>Jatuh Tempo</label><input type="date" class="form-control form-control-modern" id="editFullJatuhTempo"></div>
+            <div class="col-12 mt-3">
+              <label class="text-danger fw-bold">Konfirmasi Password Admin</label>
+              <input type="password" class="form-control form-control-modern border-danger" id="editFullPass" placeholder="Masukkan password login Anda">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color);">
+          <button class="btn btn-light fw-bold" data-bs-dismiss="modal">Batal</button>
+          <button class="btn btn-primary fw-bold" onclick="simpanEditFull()">Simpan Perubahan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT DN -->
+  <div class="modal fade" id="modalEditDN" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);">
+        <div class="modal-header bg-primary text-white" style="border-bottom: none;">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Edit No. DN</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editDnRowId">
+          <div class="mb-3">
+            <label>No. DN Baru</label>
+            <input type="text" class="form-control form-control-modern" id="editDnValue">
+          </div>
+          <div class="mb-3">
+            <label class="text-danger fw-bold">Konfirmasi Password Admin</label>
+            <input type="password" class="form-control form-control-modern border-danger" id="editDnPass" placeholder="Masukkan password login Anda">
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color);">
+          <button class="btn btn-light fw-bold" data-bs-dismiss="modal">Batal</button>
+          <button class="btn btn-primary fw-bold" onclick="simpanEditDN()">Simpan Perubahan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT CE TRACKER -->
+  <div class="modal fade" id="modalEditCE" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);">
+        <div class="modal-header bg-primary text-white" style="border-bottom: none;">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Edit CE Tracker</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editCeRowId">
+          <div class="mb-3">
+            <label>CE Tracker Baru</label>
+            <input type="text" class="form-control form-control-modern" id="editCeValue">
+          </div>
+          <div class="mb-3">
+            <label class="text-danger fw-bold">Konfirmasi Password Admin</label>
+            <input type="password" class="form-control form-control-modern border-danger" id="editCePass" placeholder="Masukkan password login Anda">
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color);">
+          <button class="btn btn-light fw-bold" data-bs-dismiss="modal">Batal</button>
+          <button class="btn btn-primary fw-bold" onclick="simpanEditCE()">Simpan Perubahan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ITEM MANUAL PDF -->
+  <div class="modal fade" id="modalManual" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);">
+        <div class="modal-header bg-warning text-dark" style="border-bottom: none;">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Tambah Item Manual ke PDF</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6"><label>No DN</label><input type="text" class="form-control form-control-modern" id="manDN"></div>
+            <div class="col-md-6"><label>UPN</label><input type="text" class="form-control form-control-modern" id="manUPN"></div>
+            <div class="col-12"><label>Description</label><input type="text" class="form-control form-control-modern" id="manDesc"></div>
+            <div class="col-md-4"><label>Batch</label><input type="text" class="form-control form-control-modern" id="manBatch"></div>
+            <div class="col-md-4"><label>Qty Box</label><input type="number" class="form-control form-control-modern" id="manQtyBox" value="1"></div>
+            <div class="col-md-4"><label>Qty EA</label><input type="number" class="form-control form-control-modern" id="manQtyEA" value="1"></div>
+            <div class="col-md-6"><label>Expired</label><input type="date" class="form-control form-control-modern" id="manExpired"></div>
+            <div class="col-md-6"><label>Living Stock</label><input type="text" class="form-control form-control-modern" id="manLivingStock" value="-"></div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color); display: flex; justify-content: space-between;">
+          <button class="btn btn-outline-danger fw-bold" onclick="hapusSemuaManual()"><i class="fa-solid fa-trash"></i> Bersihkan Semua</button>
+          <button class="btn btn-primary fw-bold" onclick="simpanManualItem()">Tambahkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN CETAK -->
+  <div class="modal fade" id="modalSetting" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);">
+        <div class="modal-header bg-primary text-white" style="border-bottom: none;">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-gear me-2"></i>Pengaturan Berita Acara</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label>Label No. CE</label>
+              <select class="form-select form-control-modern" id="setLabelType">
+                <option value="No. Return CE">No. Return CE</option>
+                <option value="No. CE">No. CE</option>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label>Nomor CE</label>
+              <input type="text" class="form-control form-control-modern" id="setNoCE">
+            </div>
+            
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2">Data Pihak Penyalur (Kesatu)</h6></div>
+            <div class="col-md-12"><label>Nama Penyalur</label><input type="text" class="form-control form-control-modern" id="setP1Nama"></div>
+            <div class="col-md-12"><label>Institusi Penyalur</label><input type="text" class="form-control form-control-modern" id="setP1Institusi"></div>
+            <div class="col-12"><label>Alamat Penyalur</label><input type="text" class="form-control form-control-modern" id="setP1Alamat"></div>
+            
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary border-bottom pb-2">Data Pihak Penerima (Kedua)</h6></div>
+            <div class="col-md-12"><label>Institusi Penerima</label><input type="text" class="form-control form-control-modern" id="setP2Institusi"></div>
+            <div class="col-12"><label>Alamat Penerima</label><textarea class="form-control form-control-modern" id="setP2Alamat" rows="2"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color);">
+          <button class="btn btn-light fw-bold" data-bs-dismiss="modal">Tutup</button>
+          <button class="btn btn-primary fw-bold" onclick="simpanPengaturan()">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH SEWA (MULTIPLE ITEMS) -->
+  <div class="modal fade" id="modalTambah" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);">
+        <div class="modal-header" style="border-bottom: 1px solid var(--border-color);">
+          <h5 class="modal-title fw-bold">Form Penyewaan Baru</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3 mb-4">
+            <div class="col-md-6"><label>CE Tracker</label><input type="text" class="form-control form-control-modern" id="inputCE"></div>
+            <div class="col-md-6"><label>No DN</label><input type="text" class="form-control form-control-modern" id="inputDN"></div>
+            <div class="col-md-6"><label>Tgl Keluar</label><input type="date" class="form-control form-control-modern" id="inputTglKeluar"></div>
+            <div class="col-md-6"><label>Jatuh Tempo</label><input type="date" class="form-control form-control-modern" id="inputJatuhTempo"></div>
+            <div class="col-md-6"><label>Penyewa</label><input type="text" class="form-control form-control-modern" id="inputPeminjam"></div>
+            <div class="col-md-6"><label>Email</label><input type="email" class="form-control form-control-modern" id="inputEmail"></div>
+          </div>
+
+          <hr>
+
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0 text-primary"><i class="fa-solid fa-boxes-stacked me-1"></i> Daftar Barang (Aset)</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="tambahBarisItem()"><i class="fa-solid fa-plus me-1"></i> Tambah Baris</button>
+          </div>
+          
+          <div id="dynamicItemsContainer"></div>
+
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color);">
+          <button class="btn btn-primary-modern w-100" id="btnSimpan" onclick="simpanDataBaru()">Simpan Semua Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH/EDIT MASTER BARANG -->
+  <div class="modal fade" id="modalBarang" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);">
+        <div class="modal-header bg-primary text-white" style="border-bottom: none;">
+          <h5 class="modal-title fw-bold" id="modalBarangTitle">Tambah Barang Baru</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="barangRowId">
+          <div class="row g-3">
+            <div class="col-12"><label>UPN / Kode Barang</label><input type="text" class="form-control form-control-modern" id="barangUPN"></div>
+            <div class="col-12"><label>Description / Nama Barang</label><input type="text" class="form-control form-control-modern" id="barangDesc"></div>
+            <div class="col-md-6"><label>Batch</label><input type="text" class="form-control form-control-modern" id="barangBatch"></div>
+            <div class="col-md-6"><label>Conversion UOM</label><input type="number" class="form-control form-control-modern" id="barangUOM" value="1"></div>
+            <div class="col-md-6"><label>Total Qty (EA)</label><input type="number" class="form-control form-control-modern" id="barangTotalQty"></div>
+            <div class="col-md-6"><label>Expired Date</label><input type="date" class="form-control form-control-modern" id="barangExpired"></div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--border-color);">
+          <button class="btn btn-light fw-bold" data-bs-dismiss="modal">Batal</button>
+          <button class="btn btn-primary fw-bold" id="btnSimpanBarang" onclick="simpanMasterBarang()">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycby1KDNT1NjC27zKI-Z4vi-Y2W7hCjTHBndcA-puBeO3Q37hgbC6RWsogDv_eR1MB1R0nQ/exec";
+    let masterBarang = [];
+    let allData = []; 
+    let rawData = []; 
+    let allBarangData = [], allHistoryData = [];
+    let modalTambah, modalSetting, modalBarang, modalManual, modalEditDN, modalEditCE, modalEditFull;
+    let currentStatusFilter = 'all'; 
+    let chartInstance = null;
+    let manualPdfItems = [];
+
+    const defaultSettings = { 
+      labelType: "No. Return CE", noCE: "5032", 
+      p1Nama: "Lydia +62 811-9334-606", p1Institusi: "RSUD KOJA", p1Alamat: "-", 
+      p2Institusi: "Warehouse Crew", p2Alamat: "PT. Boston Scientific Indonesia\nJl. Pulokambing II No. 22, Kawasan Industri Pulogadung, Jakarta Timur; Fedex site" 
+    };
+
+    // --- TEMA ---
+    function initTheme() { const saved = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-bs-theme', saved); updateThemeIcon(saved); }
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-bs-theme');
+      const newTheme = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-bs-theme', newTheme);
+      localStorage.setItem('theme', newTheme); updateThemeIcon(newTheme);
+      if(rawData.length > 0) { let today = new Date(); today.setHours(0,0,0,0); let overdue = allData.filter(d => new Date(d.lamaPinjam) < today).length; renderChart(overdue, allData.length - overdue); }
+    }
+    function updateThemeIcon(theme) { document.getElementById('themeIcon').className = theme === 'dark' ? 'fa-solid fa-sun text-warning' : 'fa-solid fa-moon text-primary'; }
+    initTheme();
+
+    // --- CHART ---
+    function renderChart(overdue, safe) {
+      const ctx = document.getElementById('rentalChart').getContext('2d');
+      const textColor = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? '#f8fafc' : '#64748b';
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, { type: 'doughnut', data: { labels: ['Overdue (Telat)', 'Unit Aman'], datasets: [{ data: [overdue, safe], backgroundColor: ['#f59e0b', '#10b981'], borderWidth: 0, hoverOffset: 6 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { family: 'Plus Jakarta Sans', weight: 'bold', size: 13 }, padding: 20 } } } } });
+    }
+
+    // --- TAB NAVIGATION ---
+    function switchTab(tabName, element) {
+      document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active')); element.classList.add('active');
+      if(tabName === 'transaksi') { document.getElementById('tabTransaksi').style.display = 'block'; document.getElementById('tabHistory').style.display = 'none'; document.getElementById('tabMaster').style.display = 'none'; loadData(); } 
+      else if (tabName === 'history') { document.getElementById('tabTransaksi').style.display = 'none'; document.getElementById('tabHistory').style.display = 'block'; document.getElementById('tabMaster').style.display = 'none'; loadHistoryData(); } 
+      else { document.getElementById('tabTransaksi').style.display = 'none'; document.getElementById('tabHistory').style.display = 'none'; document.getElementById('tabMaster').style.display = 'block'; loadMasterBarangData(); }
+    }
+
+    // --- LOGIN ---
+    function prosesLogin() {
+      const user = document.getElementById('username').value, pass = document.getElementById('password').value;
+      if(!user || !pass) return Swal.fire('Peringatan', 'Isi username & password!', 'warning');
+      Swal.fire({ title: 'Memverifikasi...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      fetch(API_URL + "?action=login", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ username: user, password: pass }) })
+      .then(r => r.json()).then(r => {
+        Swal.close();
+        if(r.status === "success") { document.getElementById('loginSection').style.display = 'none'; document.getElementById('dashboardSection').style.display = 'block'; loadPengaturan(); loadData(); loadDropdownBarang(); } 
+        else { Swal.fire('Gagal', r.message, 'error'); }
+      }).catch(err => { Swal.close(); Swal.fire('Error', 'Koneksi gagal.', 'error'); });
+    }
+    function prosesLogout() { location.reload(); }
+
+    // --- FILTER & GROUPING ---
+    function filterByStatus(status) {
+      currentStatusFilter = status;
+      document.getElementById('cardTotal').classList.remove('active-filter'); document.getElementById('cardOverdue').classList.remove('active-filter'); document.getElementById('cardAman').classList.remove('active-filter');
+      if (status === 'all') document.getElementById('cardTotal').classList.add('active-filter');
+      if (status === 'overdue') document.getElementById('cardOverdue').classList.add('active-filter');
+      if (status === 'safe') document.getElementById('cardAman').classList.add('active-filter');
+      applyFilters();
+    }
+
+    function applyFilters() {
+      let keyword = document.getElementById('searchInput').value.toLowerCase();
+      let dateFilter = document.getElementById('dateFilter').value;
+      let today = new Date(); today.setHours(0,0,0,0);
+
+      let filteredData = allData.filter(group => {
+        let matchText = String(group.dn||"").toLowerCase().includes(keyword) || 
+                        String(group.ceTracker||"").toLowerCase().includes(keyword) || 
+                        String(group.peminjam||"").toLowerCase().includes(keyword);
+        
+        if(!matchText) {
+            matchText = group.items.some(item => 
+                String(item.description||"").toLowerCase().includes(keyword) || 
+                String(item.upn||"").toLowerCase().includes(keyword)
+            );
+        }
+
+        let matchDate = dateFilter ? (group.tglKeluar === dateFilter || group.lamaPinjam === dateFilter) : true;
+        let dueDate = new Date(group.lamaPinjam), matchStatus = true;
+        if (currentStatusFilter === 'overdue') matchStatus = (dueDate < today);
+        if (currentStatusFilter === 'safe') matchStatus = (dueDate >= today);
+
+        return matchText && matchDate && matchStatus;
+      });
+      renderTable(filteredData);
+    }
+
+    function hitungStatistik(dataGrouped) {
+      let overdue = 0, aman = 0, today = new Date(); today.setHours(0,0,0,0);
+      dataGrouped.forEach(d => { new Date(d.lamaPinjam) < today ? overdue++ : aman++; });
+      document.getElementById('statTotal').innerText = dataGrouped.length; 
+      document.getElementById('statOverdue').innerText = overdue; 
+      document.getElementById('statAman').innerText = aman;
+      renderChart(overdue, aman);
+    }
+
+    function renderTable(data) {
+      let tbody = document.getElementById('tableBody'); tbody.innerHTML = '';
+      if(data.length === 0) return tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4 text-muted">Tidak ada data.</td></tr>';
+      
+      data.forEach(group => {
+        let badge = "badge-success", status = "Aman", today = new Date(); today.setHours(0,0,0,0);
+        let due = new Date(group.lamaPinjam);
+        if(due < today) { badge = "badge-danger"; status = "Overdue"; } else if(due.getTime() === today.getTime()) { badge = "badge-warning"; status = "Jatuh Tempo"; }
+
+        let itemsHtml = '<div class="item-list-container">';
+        group.items.forEach((item, idx) => {
+            itemsHtml += `
+                <div class="${idx > 0 ? 'mt-2 pt-2 border-top' : ''}">
+                    <div class="fw-bold">${item.description}</div>
+                    <small class="text-muted">${item.upn} | ${item.batch} | Qty: ${item.qtyBox}</small>
+                </div>
+            `;
+        });
+        itemsHtml += '</div>';
+
+        let rowIdsStr = group.rowIds.join(',');
+
+        tbody.innerHTML += `<tr>
+          <td><input type="checkbox" class="row-checkbox" value="${rowIdsStr}"></td>
+          <td>
+            ${group.ceTracker || '-'}
+            <button class="btn btn-sm text-muted p-0 ms-1" onclick="bukaEditCE('${rowIdsStr}', '${group.ceTracker || ''}')"><i class="fa-solid fa-pen"></i></button>
+          </td>
+          <td class="fw-bold text-primary">
+            #${group.dn} 
+            <button class="btn btn-sm text-muted p-0 ms-1" onclick="bukaEditDN('${rowIdsStr}', '${group.dn}')"><i class="fa-solid fa-pen"></i></button>
+          </td>
+          <td>${itemsHtml}</td>
+          <td>
+            ${group.peminjam}<br><small class="text-muted">${group.email}</small>
+            <button class="btn btn-sm text-muted p-0 ms-1" onclick="bukaEditFull('${rowIdsStr}', '${group.peminjam}', '${group.email}', '${group.tglKeluar}', '${group.lamaPinjam}')"><i class="fa-solid fa-pen"></i></button>
+          </td>
+          <td>${group.tglKeluar}</td>
+          <td class="text-muted">-</td>
+          <td>${group.lamaPinjam}</td>
+          <td><span class="badge-modern ${badge}">${status}</span></td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-success" onclick="konfirmasiKembali('${rowIdsStr}')">
+                <i class="fa-solid fa-rotate-left"></i> Kembalikan
+            </button>
+          </td>
+        </tr>`;
+      });
+    }
+    
+    function toggleAll(source) { document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = source.checked); }
+
+    function loadData() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center text-primary fw-bold"><div class="spinner-border spinner-border-sm me-2"></div>Memuat data...</td></tr>';
+      currentStatusFilter = 'all'; document.getElementById('cardTotal').classList.add('active-filter'); document.getElementById('cardOverdue').classList.remove('active-filter'); document.getElementById('cardAman').classList.remove('active-filter');
+      document.getElementById('searchInput').value = ''; document.getElementById('dateFilter').value = '';
+      manualPdfItems = []; updateManualBadge();
+
+      fetch(API_URL + "?action=getData").then(r => r.json()).then(data => {
+        if (!Array.isArray(data)) throw new Error("Format salah");
+        
+        rawData = data;
+        let groupMap = {};
+        rawData.forEach(item => {
+            let groupKey = (item.dn || '-') + '|' + (item.ceTracker || '-');
+            
+            if (!groupMap[groupKey]) {
+                groupMap[groupKey] = {
+                    dn: item.dn, ceTracker: item.ceTracker, peminjam: item.peminjam,
+                    email: item.email, tglKeluar: item.tglKeluar, lamaPinjam: item.lamaPinjam,
+                    items: [], rowIds: []
+                };
+            }
+
+            // GABUNGKAN ITEM YANG SAMA (Berdasarkan UPN)
+            let existingItem = groupMap[groupKey].items.find(i => i.upn === item.upn);
+            if(existingItem) {
+                existingItem.qtyBox = parseInt(existingItem.qtyBox) + parseInt(item.qtyBox);
+                existingItem.qtyEA = parseInt(existingItem.qtyEA || existingItem.qtyBox) + parseInt(item.qtyEA || item.qtyBox); // Qty EA Juga digabung
+            } else {
+                // Clone object agar tidak mengubah rawData
+                groupMap[groupKey].items.push(Object.assign({}, item));
+            }
+            groupMap[groupKey].rowIds.push(item.rowId);
+        });
+        
+        allData = Object.values(groupMap); 
+        hitungStatistik(allData); applyFilters(); 
+      }).catch(err => { tbody.innerHTML = `<tr><td colspan="10" class="text-center text-danger fw-bold">Gagal: ${err.message}</td></tr>`; });
+    }
+
+    // --- EDIT FULL ---
+    function bukaEditFull(rowIdsStr, peminjam, email, tglKeluar, lamaPinjam) {
+      modalEditFull = new bootstrap.Modal(document.getElementById('modalEditFull'));
+      document.getElementById('editFullRowId').value = rowIdsStr;
+      document.getElementById('editFullPeminjam').value = peminjam;
+      document.getElementById('editFullEmail').value = email;
+      document.getElementById('editFullTglKeluar').value = tglKeluar;
+      document.getElementById('editFullJatuhTempo').value = lamaPinjam;
+      document.getElementById('editFullPass').value = '';
+      modalEditFull.show();
+    }
+
+    function simpanEditFull() {
+      let rowIdsArr = document.getElementById('editFullRowId').value.split(',').map(Number);
+      let pass = document.getElementById('editFullPass').value;
+      
+      let newData = {
+          peminjam: document.getElementById('editFullPeminjam').value,
+          email: document.getElementById('editFullEmail').value,
+          tglKeluar: document.getElementById('editFullTglKeluar').value,
+          lamaPinjam: document.getElementById('editFullJatuhTempo').value
+      };
+
+      if(!pass || !newData.peminjam || !newData.tglKeluar || !newData.lamaPinjam) {
+          return Swal.fire('Peringatan', 'Lengkapi form dan Password Admin!', 'warning');
+      }
+      
+      Swal.fire({ title: 'Memverifikasi...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      fetch(API_URL + "?action=updateFull", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ rowIds: rowIdsArr, data: newData, password: pass }) })
+      .then(r => r.json()).then(res => {
+        Swal.close();
+        if(res.status === "success") { modalEditFull.hide(); loadData(); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: res.message, showConfirmButton: false, timer: 2000}); } 
+        else { Swal.fire('Ditolak!', res.message, 'error'); }
+      }).catch(err => { Swal.close(); Swal.fire('Error', 'Koneksi gagal.', 'error'); });
+    }
+
+    // --- EDIT DN & CE ---
+    function bukaEditDN(rowIdsStr, currentDN) {
+      modalEditDN = new bootstrap.Modal(document.getElementById('modalEditDN'));
+      document.getElementById('editDnRowId').value = rowIdsStr;
+      document.getElementById('editDnValue').value = currentDN;
+      document.getElementById('editDnPass').value = '';
+      modalEditDN.show();
+    }
+
+    function simpanEditDN() {
+      let rowIdsArr = document.getElementById('editDnRowId').value.split(',').map(Number);
+      let newDN = document.getElementById('editDnValue').value;
+      let pass = document.getElementById('editDnPass').value;
+      if(!newDN || !pass) return Swal.fire('Peringatan', 'Isi DN baru dan Password Admin!', 'warning');
+      
+      Swal.fire({ title: 'Memverifikasi...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      fetch(API_URL + "?action=updateDN", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ rowIds: rowIdsArr, newDN: newDN, password: pass }) })
+      .then(r => r.json()).then(res => {
+        Swal.close();
+        if(res.status === "success") { modalEditDN.hide(); loadData(); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: res.message, showConfirmButton: false, timer: 2000}); } 
+        else { Swal.fire('Ditolak!', res.message, 'error'); }
+      }).catch(err => { Swal.close(); Swal.fire('Error', 'Koneksi gagal.', 'error'); });
+    }
+
+    function bukaEditCE(rowIdsStr, currentCE) {
+      modalEditCE = new bootstrap.Modal(document.getElementById('modalEditCE'));
+      document.getElementById('editCeRowId').value = rowIdsStr;
+      document.getElementById('editCeValue').value = currentCE;
+      document.getElementById('editCePass').value = '';
+      modalEditCE.show();
+    }
+
+    function simpanEditCE() {
+      let rowIdsArr = document.getElementById('editCeRowId').value.split(',').map(Number);
+      let newCE = document.getElementById('editCeValue').value;
+      let pass = document.getElementById('editCePass').value;
+      if(!newCE || !pass) return Swal.fire('Peringatan', 'Isi CE Tracker baru dan Password Admin!', 'warning');
+      
+      Swal.fire({ title: 'Memverifikasi...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      fetch(API_URL + "?action=updateCE", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ rowIds: rowIdsArr, newCE: newCE, password: pass }) })
+      .then(r => r.json()).then(res => {
+        Swal.close();
+        if(res.status === "success") { modalEditCE.hide(); loadData(); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: res.message, showConfirmButton: false, timer: 2000}); } 
+        else { Swal.fire('Ditolak!', res.message, 'error'); }
+      }).catch(err => { Swal.close(); Swal.fire('Error', 'Koneksi gagal.', 'error'); });
+    }
+
+    function konfirmasiKembali(rowIdsStr) {
+      let rowIdsArr = rowIdsStr.split(',').map(Number);
+      Swal.fire({ title: 'Tarik Kembali Semua Barang?', text: "Semua barang dalam list ini akan ditandai masuk hari ini.", icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' })
+      .then(res => { 
+        if(res.isConfirmed) {
+          Swal.fire({ title: 'Memproses...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+          fetch(API_URL + "?action=kembalikan", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ rowIds: rowIdsArr }) })
+          .then(r => r.json()).then(() => { Swal.close(); loadData(); Swal.fire('Berhasil', 'Semua barang sudah kembali', 'success'); })
+          .catch(err => { Swal.close(); Swal.fire('Error', 'Koneksi gagal.', 'error'); });
+        }
+      });
+    }
+
+    // --- ITEM MANUAL PDF ---
+    function bukaModalManual() {
+      modalManual = new bootstrap.Modal(document.getElementById('modalManual'));
+      document.getElementById('manDN').value = ''; document.getElementById('manUPN').value = ''; document.getElementById('manDesc').value = ''; document.getElementById('manBatch').value = '';
+      document.getElementById('manQtyBox').value = '1'; document.getElementById('manQtyEA').value = '1'; document.getElementById('manExpired').value = ''; document.getElementById('manLivingStock').value = '-';
+      modalManual.show();
+    }
+    function simpanManualItem() {
+      let item = { dn: document.getElementById('manDN').value, upn: document.getElementById('manUPN').value, description: document.getElementById('manDesc').value, batch: document.getElementById('manBatch').value, qtyBox: document.getElementById('manQtyBox').value, qtyEA: document.getElementById('manQtyEA').value, expired: document.getElementById('manExpired').value, livingStock: document.getElementById('manLivingStock').value };
+      if(!item.description) return Swal.fire('Peringatan', 'Description wajib diisi!', 'warning');
+      manualPdfItems.push(item); modalManual.hide(); updateManualBadge(); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: 'Item manual ditambahkan', showConfirmButton: false, timer: 1500});
+    }
+    function updateManualBadge() { let badge = document.getElementById('manualBadge'); if(manualPdfItems.length > 0) { badge.style.display = 'inline-block'; badge.innerText = manualPdfItems.length; } else { badge.style.display = 'none'; } }
+    function hapusSemuaManual() { manualPdfItems = []; updateManualBadge(); modalManual.hide(); Swal.fire('Dibersihkan', 'Semua item manual dihapus', 'success'); }
+
+    // --- FUNGSI LAINNYA ---
+    function loadHistoryData() {
+      const tbody = document.getElementById('tableHistoryBody'); tbody.innerHTML = '<tr><td colspan="7" class="text-center text-primary fw-bold"><div class="spinner-border spinner-border-sm me-2"></div>Memuat...</td></tr>';
+      fetch(API_URL + "?action=getHistory").then(r => r.json()).then(data => {
+          if (!Array.isArray(data)) throw new Error("Format salah"); allHistoryData = data; tbody.innerHTML = '';
+          if(data.length === 0) return tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Belum ada riwayat.</td></tr>';
+          data.forEach(item => {
+            tbody.innerHTML += `<tr>
+              <td>${item.ceTracker || '-'}</td><td class="fw-bold text-primary">#${item.dn}</td>
+              <td><div class="fw-bold">${item.description}</div><small class="text-muted">${item.upn} | ${item.batch}</small></td>
+              <td>${item.peminjam}</td><td>${item.tglKeluar}</td><td>${item.lamaPinjam}</td>
+              <td class="fw-bold text-success"><i class="fa-solid fa-check-circle me-1"></i> ${item.tglMasuk}</td>
+            </tr>`;
+          });
+        }).catch(err => { tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Gagal memuat riwayat.</td></tr>'; });
+    }
+    function exportHistoryExcel() {
+      if(allHistoryData.length === 0) return Swal.fire('Info', 'Tidak ada data', 'info');
+      let ws = XLSX.utils.json_to_sheet(allHistoryData.map(i => ({ "CE Tracker": i.ceTracker, "No DN": i.dn, "UPN": i.upn, "Barang": i.description, "Batch": i.batch, "Penyewa": i.peminjam, "Tgl Keluar": i.tglKeluar, "Jatuh Tempo": i.lamaPinjam, "Waktu Dikembalikan": i.tglMasuk })));
+      let wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Riwayat Kembali"); XLSX.writeFile(wb, "Riwayat_Pengembalian_BSC.xlsx");
+    }
+    function downloadTemplateExcel() {
+      let wb = XLSX.utils.book_new(); let ws_data = [["UPN", "Description", "Batch", "UOM", "Total Qty", "Expired"],["105650-025Z", "ULTRA SYSTEM CONSOLE EU ZERO CODE", "U9866", "1", "10", "2050-06-23"]];
+      let ws = XLSX.utils.aoa_to_sheet(ws_data); ws['!cols'] = [ {wch: 15}, {wch: 40}, {wch: 15}, {wch: 10}, {wch: 15}, {wch: 15} ];
+      XLSX.utils.book_append_sheet(wb, ws, "Template Barang"); XLSX.writeFile(wb, "Template_Import_Master_Barang.xlsx");
+    }
+    function triggerUploadExcel() { document.getElementById('excelFileInput').click(); }
+    function handleExcelUpload(event) {
+      let file = event.target.files[0]; if(!file) return;
+      Swal.fire({ title: 'Membaca File...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      let reader = new FileReader();
+      reader.onload = function(e) {
+        let data = new Uint8Array(e.target.result); let workbook = XLSX.read(data, {type: 'array'}); let jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+        if(jsonData.length === 0) return Swal.fire('Error', 'File kosong.', 'error');
+        let mappedData = jsonData.map(row => ({ upn: row['UPN'] || row['upn'] || "", description: row['Description'] || row['description'] || "", batch: row['Batch'] || row['batch'] || "", uom: row['UOM'] || row['uom'] || 1, totalQty: row['Total Qty'] || row['totalQty'] || 0, expired: row['Expired'] || row['expired'] || "" })).filter(item => item.upn !== "");
+        if(mappedData.length === 0) return Swal.fire('Error', 'Format salah.', 'error');
+        fetch(API_URL + "?action=importBarang", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ items: mappedData }) })
+        .then(r => r.json()).then(res => { Swal.close(); if(res.status === 'success') { Swal.fire('Berhasil!', res.message, 'success'); loadMasterBarangData(); loadDropdownBarang(); } else { Swal.fire('Gagal', res.message, 'error'); } }).catch(err => { Swal.close(); Swal.fire('Error', 'Koneksi gagal.', 'error'); });
+        document.getElementById('excelFileInput').value = ''; 
+      };
+      reader.readAsArrayBuffer(file);
+    }
+    function loadMasterBarangData() {
+      const tbody = document.getElementById('tableBarangBody'); tbody.innerHTML = '<tr><td colspan="9" class="text-center text-primary fw-bold"><div class="spinner-border spinner-border-sm me-2"></div>Memuat...</td></tr>';
+      fetch(API_URL + "?action=getBarangLengkap").then(r => r.json()).then(data => {
+          if (!Array.isArray(data)) throw new Error("Format salah"); allBarangData = data; tbody.innerHTML = '';
+          if(data.length === 0) return tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Belum ada data barang.</td></tr>';
+          data.forEach(item => {
+            let statusBadge = item.status === "Available" ? 'badge-success' : 'badge-danger';
+            tbody.innerHTML += `<tr><td class="fw-bold text-primary">${item.upn}</td><td>${item.description}</td><td>${item.batch}</td><td>${item.uom}</td><td class="fw-bold">${item.totalQty}</td><td class="fw-bold ${item.qtyTersedia <= 0 ? 'text-danger' : 'text-success'}">${item.qtyTersedia}</td><td>${item.expired}</td><td><span class="badge-modern ${statusBadge}">${item.status || '-'}</span></td><td class="text-end"><button class="btn btn-sm btn-outline-primary me-1" onclick="bukaModalEditBarang(${item.rowId})"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-outline-danger" onclick="konfirmasiHapusBarang(${item.rowId}, '${item.upn}')"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+          });
+        }).catch(err => { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger">Gagal memuat master barang.</td></tr>'; });
+    }
+    function bukaModalTambahBarang() {
+      modalBarang = new bootstrap.Modal(document.getElementById('modalBarang')); document.getElementById('modalBarangTitle').innerText = "Tambah Barang Baru";
+      document.getElementById('barangRowId').value = ""; document.getElementById('barangUPN').value = ""; document.getElementById('barangDesc').value = ""; document.getElementById('barangBatch').value = ""; document.getElementById('barangUOM').value = "1"; document.getElementById('barangTotalQty').value = ""; document.getElementById('barangExpired').value = ""; document.getElementById('barangUPN').readOnly = false;
+      modalBarang.show();
+    }
+    function bukaModalEditBarang(rowId) {
+      let barang = allBarangData.find(b => b.rowId === rowId); if(!barang) return;
+      modalBarang = new bootstrap.Modal(document.getElementById('modalBarang')); document.getElementById('modalBarangTitle').innerText = "Edit Barang";
+      document.getElementById('barangRowId').value = rowId; document.getElementById('barangUPN').value = barang.upn; document.getElementById('barangDesc').value = barang.description; document.getElementById('barangBatch').value = barang.batch; document.getElementById('barangUOM').value = barang.uom; document.getElementById('barangTotalQty').value = barang.totalQty; document.getElementById('barangExpired').value = barang.expired; document.getElementById('barangUPN').readOnly = true;
+      modalBarang.show();
+    }
+    function simpanMasterBarang() {
+      let rowId = document.getElementById('barangRowId').value; let data = { rowId: rowId, upn: document.getElementById('barangUPN').value, description: document.getElementById('barangDesc').value, batch: document.getElementById('barangBatch').value, uom: document.getElementById('barangUOM').value, totalQty: document.getElementById('barangTotalQty').value, expired: document.getElementById('barangExpired').value };
+      if(!data.upn || !data.description || !data.totalQty) return Swal.fire('Peringatan', 'Lengkapi data!', 'warning');
+      let btn = document.getElementById('btnSimpanBarang'); let originalText = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menyimpan...'; btn.disabled = true;
+      let action = rowId ? "editBarang" : "addBarang";
+      fetch(API_URL + "?action=" + action, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
+      .then(r => r.json()).then(res => { if(res.status === "success") { modalBarang.hide(); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: res.message, showConfirmButton: false, timer: 2000}); loadMasterBarangData(); loadDropdownBarang(); } else { Swal.fire('Gagal', res.message, 'error'); } }).catch(err => { Swal.fire('Error', 'Koneksi gagal.', 'error'); }).finally(() => { btn.innerHTML = originalText; btn.disabled = false; });
+    }
+    function konfirmasiHapusBarang(rowId, upn) {
+      Swal.fire({ title: 'Hapus Barang?', text: `Hapus ${upn}?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'Ya, Hapus!' })
+      .then((result) => { if (result.isConfirmed) { Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } }); fetch(API_URL + "?action=deleteBarang", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ rowId: rowId }) }).then(r => r.json()).then(res => { Swal.close(); if(res.status === "success") { Swal.fire('Terhapus!', res.message, 'success'); loadMasterBarangData(); loadDropdownBarang(); } else { Swal.fire('Gagal', res.message, 'error'); } }).catch(err => { Swal.close(); Swal.fire('Error', 'Koneksi gagal.', 'error'); }); }});
+    }
+    function loadDropdownBarang() { fetch(API_URL + "?action=getMasterBarang").then(r => r.json()).then(data => { masterBarang = data; }); }
+
+    // --- FORM SEWA BARU (DINAMIS) ---
+    function getItemRowHtml() {
+      let options = '<option value="">-- Pilih --</option>';
+      masterBarang.forEach(b => options += `<option value="${b.upn}">${b.upn} - ${b.description}</option>`);
+      return `
+      <div class="row g-2 item-row mb-3 p-3 rounded border" style="background: rgba(0,0,0,0.02);">
+          <div class="col-md-5">
+              <label class="small fw-bold">Aset (UPN)</label>
+              <select class="form-select form-control-modern item-upn" onchange="updateItemDesc(this)">${options}</select>
+          </div>
+          <div class="col-md-3">
+              <label class="small fw-bold">Qty (Box)</label>
+              <input type="number" class="form-control form-control-modern item-qty" value="1" min="1">
+          </div>
+          <div class="col-md-3">
+              <label class="small fw-bold">Deskripsi</label>
+              <input type="text" class="form-control form-control-modern item-desc bg-light" readonly placeholder="Otomatis">
+          </div>
+          <div class="col-md-1 d-flex align-items-end">
+              <button type="button" class="btn btn-danger w-100" onclick="hapusBarisItem(this)"><i class="fa-solid fa-trash"></i></button>
+          </div>
+      </div>`;
+    }
+
+    function bukaModalTambah() { 
+      modalTambah = new bootstrap.Modal(document.getElementById('modalTambah')); 
+      document.getElementById('inputCE').value = ''; document.getElementById('inputDN').value = ''; 
+      document.getElementById('inputTglKeluar').value = ''; document.getElementById('inputJatuhTempo').value = ''; 
+      document.getElementById('inputPeminjam').value = ''; document.getElementById('inputEmail').value = ''; 
+      
+      const container = document.getElementById('dynamicItemsContainer');
+      container.innerHTML = getItemRowHtml();
+      
+      modalTambah.show();
+    }
+
+    function tambahBarisItem() {
+      const container = document.getElementById('dynamicItemsContainer');
+      container.insertAdjacentHTML('beforeend', getItemRowHtml());
+    }
+
+    function hapusBarisItem(btn) {
+      const row = btn.closest('.item-row');
+      row.remove();
+    }
+
+    function updateItemDesc(selectElement) {
+      const row = selectElement.closest('.item-row');
+      const descInput = row.querySelector('.item-desc');
+      const selectedUpn = selectElement.value;
+      const barang = masterBarang.find(x => x.upn === selectedUpn);
+      descInput.value = barang ? barang.description : '';
+    }
+
+    function simpanDataBaru() {
+      let ce = document.getElementById('inputCE').value;
+      let dn = document.getElementById('inputDN').value;
+      let tglKeluar = document.getElementById('inputTglKeluar').value;
+      let jatuhTempo = document.getElementById('inputJatuhTempo').value;
+      let peminjam = document.getElementById('inputPeminjam').value;
+      let email = document.getElementById('inputEmail').value;
+
+      if(!dn || !tglKeluar || !jatuhTempo || !peminjam) {
+         return Swal.fire('Peringatan', 'Lengkapi CE, DN, Tanggal, dan Penyewa!', 'warning');
+      }
+
+      let items = [];
+      let isValid = true;
+
+      document.querySelectorAll('.item-row').forEach(row => {
+         let upn = row.querySelector('.item-upn').value;
+         let qtyBox = row.querySelector('.item-qty').value;
+         let desc = row.querySelector('.item-desc').value;
+
+         if(!upn || !qtyBox) { isValid = false; return; }
+
+         let barang = masterBarang.find(x => x.upn === upn);
+         items.push({
+            upn: upn, description: desc, batch: barang ? barang.batch : '', qtyBox: qtyBox
+         });
+      });
+
+      if(!isValid || items.length === 0) {
+         return Swal.fire('Peringatan', 'Pilih minimal satu barang dan isi Qty!', 'warning');
+      }
+
+      let payload = {
+         ceTracker: ce, dn: dn, tglKeluar: tglKeluar, lamaPinjam: jatuhTempo, peminjam: peminjam, email: email, items: items 
+      };
+
+      let btn = document.getElementById('btnSimpan'); 
+      let originalText = btn.innerHTML; 
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menyimpan...'; 
+      btn.disabled = true;
+
+      fetch(API_URL + "?action=create", { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+      .then(r => r.json()).then(r => { 
+        if(r.status==="success"){ 
+          modalTambah.hide(); 
+          Swal.fire({toast: true, position: 'top-end', icon: 'success', title: r.message, showConfirmButton: false, timer: 2000}); 
+          loadData(); 
+        } else { Swal.fire('Gagal', r.message, 'error'); } 
+      }).catch(err => { Swal.fire('Error', 'Koneksi gagal.', 'error'); })
+      .finally(() => { btn.innerHTML = originalText; btn.disabled = false; });
+    }
+
+    function exportExcel() { 
+      if(allData.length === 0) return Swal.fire('Info', 'Tidak ada data', 'info'); 
+      let flatData = [];
+      allData.forEach(group => {
+          group.items.forEach(item => {
+              flatData.push({
+                  "CE Tracker": group.ceTracker, "No DN": group.dn, "UPN": item.upn, 
+                  "Barang": item.description, "Batch": item.batch, "Penyewa": group.peminjam, 
+                  "Tgl Keluar": group.tglKeluar, "Jatuh Tempo": group.lamaPinjam, "Qty": item.qtyBox
+              });
+          });
+      });
+
+      let ws = XLSX.utils.json_to_sheet(flatData); 
+      let wb = XLSX.utils.book_new(); 
+      XLSX.utils.book_append_sheet(wb, ws, "Data Sewa Aktif"); 
+      XLSX.writeFile(wb, "Laporan_Sewa_Aktif_BSC.xlsx"); 
+    }
+    
+    function bukaModalSetting() { modalSetting = new bootstrap.Modal(document.getElementById('modalSetting')); modalSetting.show(); }
+    function simpanPengaturan() { const setting = { labelType: document.getElementById('setLabelType').value, noCE: document.getElementById('setNoCE').value, p1Nama: document.getElementById('setP1Nama').value, p1Institusi: document.getElementById('setP1Institusi').value, p1Alamat: document.getElementById('setP1Alamat').value, p2Institusi: document.getElementById('setP2Institusi').value, p2Alamat: document.getElementById('setP2Alamat').value }; localStorage.setItem('bscPrintSettings', JSON.stringify(setting)); modalSetting.hide(); Swal.fire({toast: true, position: 'top-end', icon: 'success', title: 'Pengaturan disimpan', showConfirmButton: false, timer: 2000}); }
+    function loadPengaturan() { let saved = localStorage.getItem('bscPrintSettings'); let s = saved ? JSON.parse(saved) : defaultSettings; document.getElementById('setLabelType').value = s.labelType || "No. Return CE"; document.getElementById('setNoCE').value = s.noCE; document.getElementById('setP1Nama').value = s.p1Nama; document.getElementById('setP1Institusi').value = s.p1Institusi; document.getElementById('setP1Alamat').value = s.p1Alamat; document.getElementById('setP2Institusi').value = s.p2Institusi || "Warehouse Crew"; document.getElementById('setP2Alamat').value = s.p2Alamat; }
+
+    // --- CETAK PDF (PERBAIKAN TAMPILAN DOUBLE) ---
+    function cetakPDF() {
+      let selectedRowIdsStr = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => cb.value);
+      let selectedRowIds = [];
+      selectedRowIdsStr.forEach(str => {
+          if(str) str.split(',').forEach(id => selectedRowIds.push(parseInt(id)));
+      });
+
+      // GUNAKAN allData (Grouped Data), BUKAN rawData
+      let selectedData = [];
+      allData.forEach(group => {
+          // Jika salah satu rowId di grup ini ada yang dicentang, masukkan semua item yang sudah digabung
+          if (group.rowIds.some(id => selectedRowIds.includes(id))) {
+              group.items.forEach(item => {
+                  selectedData.push(item);
+              });
+          }
+      });
+
+      let combinedData = [...selectedData, ...manualPdfItems];
+
+      if(combinedData.length === 0) return Swal.fire('Peringatan', 'Centang DN yang ingin dicetak atau tambahkan Item Manual!', 'warning');
+
+      let today = new Date(), saved = localStorage.getItem('bscPrintSettings'), setting = saved ? JSON.parse(saved) : defaultSettings;
+      let totalBox = 0, totalEA = 0, tableRows = '';
+
+      combinedData.forEach((item, index) => {
+        let isManual = item.hasOwnProperty('livingStock'); 
+        let expiredDate = item.expired ? item.expired : "-", qtyBox = parseInt(item.qtyBox) || 0, qtyEA = parseInt(item.qtyEA) || qtyBox;
+        totalBox += qtyBox; totalEA += qtyEA;
+
+        tableRows += `
+          <tr>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;">${index + 1}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px; white-space: nowrap;">${item.dn || '-'}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px; white-space: nowrap;">${item.upn || '-'}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: left; font-size: 10px;">${item.description || '-'}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;">${item.batch || '-'}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;">${qtyBox}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;">1</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;">${qtyEA}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px; white-space: nowrap;">${expiredDate}</td>
+            <td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;">${isManual ? item.livingStock : '-'}</td>
+          </tr>`;
+      });
+
+      tableRows += `<tr><td colspan="5" style="border: 1px solid #000; padding: 4px; text-align: right; font-weight: bold; font-size: 10px;">Total</td><td style="border: 1px solid #000; padding: 4px; text-align: center; font-weight: bold; font-size: 10px;">${totalBox}</td><td style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;"></td><td style="border: 1px solid #000; padding: 4px; text-align: center; font-weight: bold; font-size: 10px;">${totalEA}</td><td colspan="2" style="border: 1px solid #000; padding: 4px; text-align: center; font-size: 10px;"></td></tr>`;
+
+      Swal.fire({ title: 'Menyiapkan PDF...', text: 'Memuat Logo...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      let logoUrl = "https://lh3.googleusercontent.com/d/1qr4e9HwSqbjl1ng6E24k5MSeO1gDF8L2";
+      let img = new Image(); img.crossOrigin = "anonymous";
+      img.onload = function() {
+        Swal.update({ text: 'Mencetak Dokumen...' });
+        
+        let htmlContent = `
+          <div style="font-family: Arial, sans-serif; background: white; padding: 20px; width: 100%; color: black;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px;">
+              <div><img src="${logoUrl}" crossorigin="anonymous" style="height: 70px; max-width: 200px; object-fit: contain;"></div>
+              <div style="text-align: center; font-weight: bold; font-size: 12px;">FORMULIR BERITA ACARA SERAH TERIMA BARANG</div>
+            </div>
+            
+            <div style="font-size: 11px; margin-bottom: 10px;"><b>${setting.labelType || 'No. Return CE'} : ${setting.noCE}</b></div>
+            
+            <div style="font-size: 11px; line-height: 1.4; margin-bottom: 10px; text-align: justify;">Pada hari ini ${today.toLocaleDateString('id-ID', { weekday: 'long' })}, Tanggal ${today.getDate()} Bulan ${today.toLocaleDateString('id-ID', { month: 'long' })} Tahun ${today.getFullYear()} telah diadakan serah terima produk alat kesehatan sebagaimana tercantum dalam informasi dibawah ini antara :</div>
+            
+            <div style="font-size: 11px; line-height: 1.4; margin-bottom: 10px;">
+              <b>I. Pihak Penyalur - PIHAK KESATU</b><br>
+              Nama &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${setting.p1Nama}<br>
+              Institusi &nbsp;&nbsp;&nbsp;: ${setting.p1Institusi}<br>
+              Alamat &nbsp;&nbsp;&nbsp;&nbsp;: ${setting.p1Alamat}
+            </div>
+            
+            <div style="font-size: 11px; line-height: 1.4; margin-bottom: 10px;">
+              <b>II. Pihak Penerima - PIHAK KEDUA</b><br>
+              Nama &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${selectedData.length > 0 ? selectedData[0].peminjam : (manualPdfItems.length > 0 ? 'Manual Input' : '-')}<br>
+              Institusi &nbsp;&nbsp;&nbsp;: ${setting.p2Institusi}<br>
+              Alamat &nbsp;&nbsp;&nbsp;&nbsp;: ${setting.p2Alamat.replace(/\n/g, '<br>')}
+            </div>
+
+            <div style="font-size: 11px; margin-bottom: 10px;">Dengan ini PIHAK KESATU menyerahkan produk-produk Alat Kesehatan dibawah ini:</div>
+
+            <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10px; border: 1.5px solid #000; table-layout: auto;">
+              <thead>
+                <tr>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">No</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">DN</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">UPN</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC;">DESCRIPTION</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">BATCH</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">Qty (Box)</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">Conv UOM</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">Qty (EA)</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">Expired</th>
+                  <th style="border: 1px solid #000; padding: 4px; background-color: #FFF2CC; white-space: nowrap;">Living Stock</th>
+                </tr>
+              </thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+
+            <div style="font-size: 11px; margin-top: 20px; text-align: justify;">Demikian Berita Acara Serah Terima Barang ini dibuat dengan sebenarnya untuk dipergunakan seperlunya.</div>
+
+            <div style="display: flex; justify-content: space-between; margin-top: 30px; font-size: 11px; text-align: center; page-break-inside: avoid;">
+              <div style="width: 40%;">Yang Menyerahkan,<div style="height: 60px;"></div>( _________________ )</div>
+              <div style="width: 40%;">Penerima,<div style="height: 60px;"></div>( ${selectedData.length > 0 ? selectedData[0].peminjam : 'Manual Input'} )</div>
+            </div>
+          </div>
+        `;
+        
+        let opt = {
+          margin: [10, 10, 15, 10], 
+          filename: 'Berita_Acara_' + (selectedData.length > 0 ? selectedData[0].dn : 'Manual') + '.pdf',
+          image: { type: 'jpeg', quality: 0.98 }, 
+          html2canvas: { scale: 2, useCORS: true, allowTaint: true, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, 
+          pagebreak: { mode: ['css', 'legacy'] }
+        };
+        
+        html2pdf().set(opt).from(htmlContent).save().then(() => { Swal.close(); }).catch((err) => { Swal.close(); Swal.fire('Error', 'Gagal membuat PDF.', 'error'); });
+      };
+      img.onerror = function() { Swal.fire('Peringatan', 'Logo gagal dimuat.', 'warning'); Swal.close(); };
+      img.src = logoUrl;
+    }
+  </script>
+</body>
+</html>
